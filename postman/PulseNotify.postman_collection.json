@@ -1,0 +1,128 @@
+{
+  "info": {
+    "name": "PulseNotify API Assignment",
+    "description": "Postman collection for PulseNotify flight price monitoring backend. Set base_url to http://localhost:8000. Register/login requests automatically save access tokens when tests are run in Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "user_access", "value": "" },
+    { "key": "admin_access", "value": "" },
+    { "key": "alert_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01 Register user - success",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"securepass\",\n  \"email\": \"alice@example.com\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/register/", "host": ["{{base_url}}"], "path": ["api", "auth", "register", ""] }
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', function () { pm.response.to.have.status(201); });", "const json = pm.response.json();", "if (json.access) pm.collectionVariables.set('user_access', json.access);"] } }]
+    },
+    {
+      "name": "02 Register duplicate username - 400",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"securepass\",\n  \"email\": \"alice@example.com\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/register/", "host": ["{{base_url}}"], "path": ["api", "auth", "register", ""] }
+      }
+    },
+    {
+      "name": "03 Login user - success",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"securepass\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/login/", "host": ["{{base_url}}"], "path": ["api", "auth", "login", ""] }
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', function () { pm.response.to.have.status(200); });", "const json = pm.response.json();", "if (json.access) pm.collectionVariables.set('user_access', json.access);"] } }]
+    },
+    {
+      "name": "04 Login invalid credentials - 401",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"alice\",\n  \"password\": \"wrongpass\"\n}" },
+        "url": { "raw": "{{base_url}}/api/auth/login/", "host": ["{{base_url}}"], "path": ["api", "auth", "login", ""] }
+      }
+    },
+    {
+      "name": "05 Create alert DEL-BOM - success",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{user_access}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"origin\": \"DEL\",\n  \"destination\": \"BOM\",\n  \"threshold_price\": \"4500.00\"\n}" },
+        "url": { "raw": "{{base_url}}/api/alerts/", "host": ["{{base_url}}"], "path": ["api", "alerts", ""] }
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', function () { pm.response.to.have.status(201); });", "const json = pm.response.json();", "if (json.id) pm.collectionVariables.set('alert_id', json.id);"] } }]
+    },
+    {
+      "name": "06 Fetch own alerts - success",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": { "raw": "{{base_url}}/api/alerts/", "host": ["{{base_url}}"], "path": ["api", "alerts", ""] }
+      }
+    },
+    {
+      "name": "07 Fetch alerts without JWT - 401",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/api/alerts/", "host": ["{{base_url}}"], "path": ["api", "alerts", ""] }
+      }
+    },
+    {
+      "name": "08 Deactivate own alert - success",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": { "raw": "{{base_url}}/api/alerts/{{alert_id}}/", "host": ["{{base_url}}"], "path": ["api", "alerts", "{{alert_id}}", ""] }
+      }
+    },
+    {
+      "name": "09 Deactivate missing alert - 404",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": { "raw": "{{base_url}}/api/alerts/999999/", "host": ["{{base_url}}"], "path": ["api", "alerts", "999999", ""] }
+      }
+    },
+    {
+      "name": "10 Mock flight price valid route DEL-BOM - 200",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/api/flights/price/?route=DEL-BOM", "host": ["{{base_url}}"], "path": ["api", "flights", "price", ""], "query": [{ "key": "route", "value": "DEL-BOM" }] }
+      }
+    },
+    {
+      "name": "11 Mock flight price invalid route - 404",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/api/flights/price/?route=XXX-YYY", "host": ["{{base_url}}"], "path": ["api", "flights", "price", ""], "query": [{ "key": "route", "value": "XXX-YYY" }] }
+      }
+    },
+    {
+      "name": "12 Admin summary with normal user - 403",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": { "raw": "{{base_url}}/api/admin/summary/", "host": ["{{base_url}}"], "path": ["api", "admin", "summary", ""] }
+      }
+    },
+    {
+      "name": "13 Admin summary with admin token - 200",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{admin_access}}" }],
+        "url": { "raw": "{{base_url}}/api/admin/summary/", "host": ["{{base_url}}"], "path": ["api", "admin", "summary", ""] }
+      },
+      "description": "Before running this request, create/login an admin user and paste its JWT into the admin_access collection variable."
+    }
+  ]
+}
